@@ -15,6 +15,17 @@ traffic when a link gets slow or fails.
 2. Open `user-guide.html` in a browser and follow **Quick start**. You need
    one controller and two nodes; virtual machines are fine.
 
+## Check the download
+
+The packages are signed. The file `RPM-GPG-KEY-autowan` must show this
+fingerprint (`gpg --show-keys RPM-GPG-KEY-autowan`):
+
+```
+82C58B2EDD3B8EA126A0356A120ABC49EC45E24A
+```
+
+The user guide shows how to import the key and check the packages.
+
 ## Before you start
 
 This is a beta. It is free to try, with no warranty and no promise of
