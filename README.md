@@ -1,0 +1,29 @@
+# Auto WAN (beta)
+
+Auto WAN connects your sites over any mix of internet and private links. You
+tell each node which ports are WAN and what is on its LAN side. The controller
+works out the tunnels, picks the best path for each kind of traffic, and moves
+traffic when a link gets slow or fails.
+
+- Runs on your own RHEL 9, AlmaLinux 9 or Rocky Linux 9 machines (x86-64)
+- No cloud service and no account; it works on a closed network
+- Tunnels with no encryption, AES-256-GCM or WireGuard, chosen per zone
+
+## Try it
+
+1. Download all files of the newest entry under **Releases**.
+2. Open `user-guide.html` in a browser and follow **Quick start**. You need
+   one controller and two nodes; virtual machines are fine.
+
+## Before you start
+
+This is a beta. It is free to try, with no warranty and no promise of
+support. Do not put a network that you depend on behind it yet. The terms are
+under **Notices** in the user guide. This page holds downloads only; the
+source code is not published.
+
+## Tell us what went wrong
+
+Open an **Issue** here with the version (`autowan-agent version`), what you
+did and what happened. Issues are public: leave out real addresses, names,
+keys and passwords.
