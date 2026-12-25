@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Auto WAN user guide</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body{max-width:52rem;margin:2rem auto;padding:0 1.2rem;font:16px/1.55 system-ui,sans-serif;color:#1d2630;background:#fff}
+h1,h2,h3{line-height:1.25;margin-top:2em}h1{margin-top:0}h2{border-bottom:1px solid #d5dbe1;padding-bottom:.25em}
+table{display:block;overflow-x:auto;border-collapse:collapse;width:100%;margin:1em 0}th,td{border:1px solid #d5dbe1;padding:.45em .6em;text-align:left;vertical-align:top}th{background:#eef1f4}
+code{background:#eef1f4;padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid #b7791f;background:#fdf6e7}
+nav{background:#f6f8fa;padding:.6em 1.2em;margin:1.5em 0}a{color:#1559a8}
+img{max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#auto-wan-user-guide" id="toc-auto-wan-user-guide">Auto WAN
+user guide</a>
+<ul>
+<li><a href="#quick-start" id="toc-quick-start">Quick start</a></li>
+<li><a href="#what-goes-where" id="toc-what-goes-where">What goes
+where</a></li>
+<li><a href="#terms" id="toc-terms">Terms</a></li>
+<li><a href="#requirements" id="toc-requirements">Requirements</a></li>
+<li><a href="#install-the-controllers" id="toc-install-the-controllers">Install the controllers</a></li>
+<li><a href="#add-a-node" id="toc-add-a-node">Add a node</a></li>
+<li><a href="#node-settings" id="toc-node-settings">Node
+settings</a></li>
+<li><a href="#network-wide-settings" id="toc-network-wide-settings">Network-wide settings</a></li>
+<li><a href="#pages" id="toc-pages">Pages</a></li>
+<li><a href="#optional-features" id="toc-optional-features">Optional
+features</a></li>
+<li><a href="#ports" id="toc-ports">Ports</a></li>
+<li><a href="#updates" id="toc-updates">Updates</a></li>
+<li><a href="#speed-tests" id="toc-speed-tests">Speed tests</a></li>
+<li><a href="#troubleshooting" id="toc-troubleshooting">Troubleshooting</a></li>
+<li><a href="#monitors-on-a-switch-one-vrf" id="toc-monitors-on-a-switch-one-vrf">Monitors on a switch: one
+VRF</a></li>
+<li><a href="#what-the-beta-does-not-promise-yet" id="toc-what-the-beta-does-not-promise-yet">What the beta does not
+promise yet</a></li>
+<li><a href="#notices" id="toc-notices">Notices</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="auto-wan-user-guide">Auto WAN user guide</h1>
+<p>Auto WAN builds an overlay network between your sites by itself. You
+tell each node which interfaces are WAN links and what is on its LAN
+side; the controller works out the tunnels, the paths and the
+failover.</p>
+<blockquote>
+<p><strong>This is a beta.</strong> It is free to try and comes with no
+warranty and no promise of support. Do not put a network that you depend
+on behind it yet. Keep a way to reach every system that does not use
+Auto WAN. All names and addresses in this guide are examples.</p>
+</blockquote>
+<h2 id="quick-start">Quick start</h2>
+<p>A first network is one controller and two nodes, all with RHEL 9,
+AlmaLinux 9 or Rocky Linux 9. Virtual machines are fine. <a href="#what-goes-where">What goes where</a> shows which package belongs
+on which machine.</p>
+<ol type="1">
+<li><a href="#install-the-controllers">Check and install the
+packages</a> on the controller, set its name and password, and start
+it.</li>
+<li>Open <code>https://192.0.2.10/</code> (your controller&#39;s address)
+and sign in with the local admin password. The browser warns about the
+certificate until you install one from your own CA.</li>
+<li>Install the node package on two machines and <a href="#add-a-node">enroll them</a>.</li>
+<li>The LAN interface has to exist on the node before you start; a
+second network card or a VLAN will do. Give each node a role, its WAN
+link in the zone <code>internet</code>, and its LAN interface, then
+<strong>Commit</strong>. Use the role transit for a node with an address
+the others can reach, and edge for the other.</li>
+<li><strong>Topology</strong> shows the tunnel turn green. Ping from one
+LAN to the other.</li>
+</ol>
+<h2 id="what-goes-where">What goes where</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgNzkwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijc5MCIgZm9udC1mYW1pbHk9InN5c3RlbS11aSwgJ1NlZ29lIFVJJywgSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InQxIGQxIj4KPHRpdGxlIGlkPSJ0MSI+V2hpY2ggcGFja2FnZSBnb2VzIG9uIHdoaWNoIG1hY2hpbmU8L3RpdGxlPgo8ZGVzYyBpZD0iZDEiPkNvbnRyb2xsZXJzIGdldCBhdXRvd2FuLWNvbnRyb2xsZXIgYW5kIGF1dG93YW4tc2VsaW51eC4gRWRnZSwgdHJhbnNpdCBhbmQgc2l0ZSBub2RlcyBnZXQgYXV0b3dhbi1hZ2VudCBhbmQgYXV0b3dhbi1zZWxpbnV4LiBBIExpbnV4IG1vbml0b3IgZ2V0cyBhdXRvd2FuLXByb2JlLCBhbiBBcmlzdGEgc3dpdGNoIGdldHMgYXV0b3dhbi1wcm9iZS1lb3MuIFRoZSBhZG1pbiBQQyBhbmQgdGhlIG1hY2hpbmVzIG9uIHRoZSBMQU5zIGdldCBub3RoaW5nLjwvZGVzYz4KPGRlZnM+PG1hcmtlciBpZD0iYyIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI4IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNiIgbWFya2VySGVpZ2h0PSI2IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMCBMMTAgNSBMMCAxMCB6IiBmaWxsPSIjMTU1OWE4Ii8+PC9tYXJrZXI+PG1hcmtlciBpZD0ibyIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI4IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNiIgbWFya2VySGVpZ2h0PSI2IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMCBMMTAgNSBMMCAxMCB6IiBmaWxsPSIjOGE1YTAwIi8+PC9tYXJrZXI+PG1hcmtlciBpZD0idCIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI4IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iMi44IiBtYXJrZXJIZWlnaHQ9IjIuOCIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wIDAgTDEwIDUgTDAgMTAgeiIgZmlsbD0iIzBiNjQ3OCIvPjwvbWFya2VyPjxtYXJrZXIgaWQ9InRzIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjgiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSIyLjgiIG1hcmtlckhlaWdodD0iMi44IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMCBMMTAgNSBMMCAxMCB6IiBmaWxsPSIjMGI2NDc4Ii8+PC9tYXJrZXI+PG1hcmtlciBpZD0idDIiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOCIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjQiIG1hcmtlckhlaWdodD0iNCIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wIDAgTDEwIDUgTDAgMTAgeiIgZmlsbD0iIzBiNjQ3OCIvPjwvbWFya2VyPjxtYXJrZXIgaWQ9InRzMiIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI4IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNCIgbWFya2VySGVpZ2h0PSI0IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMCBMMTAgNSBMMCAxMCB6IiBmaWxsPSIjMGI2NDc4Ii8+PC9tYXJrZXI+PC9kZWZzPgo8cmVjdCB3aWR0aD0iOTYwIiBoZWlnaHQ9Ijc5MCIgZmlsbD0iI2ZmZmZmZiIvPgo8cmVjdCB4PSIzMCIgeT0iMzAiIHdpZHRoPSIyMDAiIGhlaWdodD0iNzYiIHJ4PSI2IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiMxZDI2MzAiIHN0cm9rZS13aWR0aD0iMS42Ii8+Cjx0ZXh0IHg9IjQ0IiB5PSI1NSIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFkMjYzMCIgdGV4dC1hbmNob3I9InN0YXJ0Ij5BZG1pbiBQQzwvdGV4dD4KPHRleHQgeD0iNDQiIHk9Ijc1IiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNGE1YjY2IiB0ZXh0LWFuY2hvcj0ic3RhcnQiPldlYiBicm93c2VyLCBubyBwYWNrYWdlPC90ZXh0Pgo8cmVjdCB4PSIzNjAiIHk9IjMwIiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjEyNCIgcng9IjYiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzFkMjYzMCIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KPHRleHQgeD0iMzc0IiB5PSI1NSIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFkMjYzMCIgdGV4dC1hbmNob3I9InN0YXJ0Ij5Db250cm9sbGVyIDE8L3RleHQ+Cjx0ZXh0IHg9IjM3NCIgeT0iNzUiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM0YTViNjYiIHRleHQtYW5jaG9yPSJzdGFydCI+QWN0aXZlLiBTZXR0aW5ncyBhbmQgd2ViIEdVSTwvdGV4dD4KPHJlY3QgeD0iMzc0IiB5PSI4OCIgd2lkdGg9IjIxMiIgaGVpZ2h0PSIyNCIgcng9IjQiIGZpbGw9IiNlM2YxZjQiLz4KPHRleHQgeD0iMzg0IiB5PSIxMDUiIGZvbnQtc2l6ZT0iMTMuNSIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzBiNjQ3OCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLCBDb25zb2xhcywgbW9ub3NwYWNlIj5hdXRvd2FuLWNvbnRyb2xsZXI8L3RleHQ+CjxyZWN0IHg9IjM3NCIgeT0iMTE3IiB3aWR0aD0iMjEyIiBoZWlnaHQ9IjI0IiByeD0iNCIgZmlsbD0iI2UzZjFmNCIvPgo8dGV4dCB4PSIzODQiIHk9IjEzNCIgZm9udC1zaXplPSIxMy41IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjMGI2NDc4IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJ1aS1tb25vc3BhY2UsIENvbnNvbGFzLCBtb25vc3BhY2UiPmF1dG93YW4tc2VsaW51eDwvdGV4dD4KPHJlY3QgeD0iNjkwIiB5PSIzMCIgd2lkdGg9IjI0MCIgaGVpZ2h0PSIxMjQiIHJ4PSI2IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiM0YTViNjYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtZGFzaGFycmF5PSI2IDQiLz4KPHRleHQgeD0iNzA0IiB5PSI1NSIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFkMjYzMCIgdGV4dC1hbmNob3I9InN0YXJ0Ij5Db250cm9sbGVyIDIgKG9wdGlvbmFsKTwvdGV4dD4KPHRleHQgeD0iNzA0IiB5PSI3NSIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzRhNWI2NiIgdGV4dC1hbmNob3I9InN0YXJ0Ij5TdGFuZGJ5LCB0YWtlcyBvdmVyIGlmIDEgaXMgbG9zdDwvdGV4dD4KPHJlY3QgeD0iNzA0IiB5PSI4OCIgd2lkdGg9IjIxMiIgaGVpZ2h0PSIyNCIgcng9IjQiIGZpbGw9IiNlM2YxZjQiLz4KPHRleHQgeD0iNzE0IiB5PSIxMDUiIGZvbnQtc2l6ZT0iMTMuNSIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzBiNjQ3OCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLCBDb25zb2xhcywgbW9ub3NwYWNlIj5hdXRvd2FuLWNvbnRyb2xsZXI8L3RleHQ+CjxyZWN0IHg9IjcwNCIgeT0iMTE3IiB3aWR0aD0iMjEyIiBoZWlnaHQ9IjI0IiByeD0iNCIgZmlsbD0iI2UzZjFmNCIvPgo8dGV4dCB4PSI3MTQiIHk9IjEzNCIgZm9udC1zaXplPSIxMy41IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjMGI2NDc4IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJ1aS1tb25vc3BhY2UsIENvbnNvbGFzLCBtb25vc3BhY2UiPmF1dG93YW4tc2VsaW51eDwvdGV4dD4KPHBhdGggZD0iTTIzMCA2OCBIMzU0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNTU5YTgiIHN0cm9rZS13aWR0aD0iMi4yIiBtYXJrZXItZW5kPSJ1cmwoI2MpIi8+Cjx0ZXh0IHg9IjI5MiIgeT0iNTgiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiMxNTU5YTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiPlRDUCA0NDM8L3RleHQ+CjxwYXRoIGQ9Ik02OTAgOTIgSDYwNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTU1OWE4IiBzdHJva2Utd2lkdGg9IjIuMiIgbWFya2VyLWVuZD0idXJsKCNjKSIvPgo8dGV4dCB4PSI2NDUiIHk9IjgyIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjMTU1OWE4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5UQ1AgODQ0MzwvdGV4dD4KPHJlY3QgeD0iMTUiIHk9IjIzNiIgd2lkdGg9IjkzMCIgaGVpZ2h0PSIyODIiIHJ4PSI4IiBmaWxsPSIjZjZmOGZhIiBzdHJva2U9IiNkNWRiZTEiLz4KPHRleHQgeD0iMzAiIHk9IjI2MiIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzFkMjYzMCIgdGV4dC1hbmNob3I9InN0YXJ0Ij5Ob2RlczogdGhlIHNhbWUgdHdvIHBhY2thZ2VzIG9uIGV2ZXJ5IG9uZS4gVGhlIHJvbGUgaXMgY2hvc2VuIGluIHRoZSBHVUkuPC90ZXh0Pgo8dGV4dCB4PSI5MzAiIHk9IjI2MiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzBiNjQ3OCIgdGV4dC1hbmNob3I9ImVuZCI+QWxsIHR1bm5lbHMgdXNlIFVEUCA0ODAwLTQ4OTk8L3RleHQ+CjxwYXRoIGQ9Ik00ODAgMjM2IFYxNjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE1NTlhOCIgc3Ryb2tlLXdpZHRoPSIyLjIiIG1hcmtlci1lbmQ9InVybCgjYykiLz4KPHRleHQgeD0iNDk0IiB5PSIxOTIiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiMxNTU5YTgiIHRleHQtYW5jaG9yPSJzdGFydCI+VENQIDg0NDMsIGZyb20gZXZlcnkgbm9kZTwvdGV4dD4KPHRleHQgeD0iNDk0IiB5PSIyMTAiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiMxNTU5YTgiIHRleHQtYW5jaG9yPSJzdGFydCI+dG8gZWFjaCBjb250cm9sbGVyPC90ZXh0Pgo8cmVjdCB4PSIzMCIgeT0iMjkwIiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjEyNCIgcng9IjYiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzFkMjYzMCIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KPHRleHQgeD0iNDQiIHk9IjMxNSIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFkMjYzMCIgdGV4dC1hbmNob3I9InN0YXJ0Ij5FZGdlIG5vZGU8L3RleHQ+Cjx0ZXh0IHg9IjQ0IiB5PSIzMzUiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM0YTViNjYiIHRleHQtYW5jaG9yPSJzdGFydCI+UmVtb3RlIGxvY2F0aW9uLCBhbnkgbGlua3M8L3RleHQ+CjxyZWN0IHg9IjQ0IiB5PSIzNDgiIHdpZHRoPSIyMTIiIGhlaWdodD0iMjQiIHJ4PSI0IiBmaWxsPSIjZTNmMWY0Ii8+Cjx0ZXh0IHg9IjU0IiB5PSIzNjUiIGZvbnQtc2l6ZT0iMTMuNSIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzBiNjQ3OCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLCBDb25zb2xhcywgbW9ub3NwYWNlIj5hdXRvd2FuLWFnZW50PC90ZXh0Pgo8cmVjdCB4PSI0NCIgeT0iMzc3IiB3aWR0aD0iMjEyIiBoZWlnaHQ9IjI0IiByeD0iNCIgZmlsbD0iI2UzZjFmNCIvPgo8dGV4dCB4PSI1NCIgeT0iMzk0IiBmb250LXNpemU9IjEzLjUiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiMwYjY0NzgiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9InVpLW1vbm9zcGFjZSwgQ29uc29sYXMsIG1vbm9zcGFjZSI+YXV0b3dhbi1zZWxpbnV4PC90ZXh0Pgo8cmVjdCB4PSIzNjAiIHk9IjI5MCIgd2lkdGg9IjI0MCIgaGVpZ2h0PSIxMjQiIHJ4PSI2IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiMxZDI2MzAiIHN0cm9rZS13aWR0aD0iMS42Ii8+Cjx0ZXh0IHg9IjM3NCIgeT0iMzE1IiBmb250LXNpemU9IjE2IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMWQyNjMwIiB0ZXh0LWFuY2hvcj0ic3RhcnQiPlRyYW5zaXQgbm9kZSAoaHViKTwvdGV4dD4KPHRleHQgeD0iMzc0IiB5PSIzMzUiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM0YTViNjYiIHRleHQtYW5jaG9yPSJzdGFydCI+SGFzIGFuIGFkZHJlc3Mgb3RoZXJzIGNhbiByZWFjaDwvdGV4dD4KPHJlY3QgeD0iMzc0IiB5PSIzNDgiIHdpZHRoPSIyMTIiIGhlaWdodD0iMjQiIHJ4PSI0IiBmaWxsPSIjZTNmMWY0Ii8+Cjx0ZXh0IHg9IjM4NCIgeT0iMzY1IiBmb250LXNpemU9IjEzLjUiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiMwYjY0NzgiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9InVpLW1vbm9zcGFjZSwgQ29uc29sYXMsIG1vbm9zcGFjZSI+YXV0b3dhbi1hZ2VudDwvdGV4dD4KPHJlY3QgeD0iMzc0IiB5PSIzNzciIHdpZHRoPSIyMTIiIGhlaWdodD0iMjQiIHJ4PSI0IiBmaWxsPSIjZTNmMWY0Ii8+Cjx0ZXh0IHg9IjM4NCIgeT0iMzk0IiBmb250LXNpemU9IjEzLjUiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiMwYjY0NzgiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9InVpLW1vbm9zcGFjZSwgQ29uc29sYXMsIG1vbm9zcGFjZSI+YXV0b3dhbi1zZWxpbnV4PC90ZXh0Pgo8cmVjdCB4PSI2OTAiIHk9IjI5MCIgd2lkdGg9IjI0MCIgaGVpZ2h0PSIxMjQiIHJ4PSI2IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiMxZDI2MzAiIHN0cm9rZS13aWR0aD0iMS42Ii8+Cjx0ZXh0IHg9IjcwNCIgeT0iMzE1IiBmb250LXNpemU9IjE2IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMWQyNjMwIiB0ZXh0LWFuY2hvcj0ic3RhcnQiPlNpdGUgbm9kZTwvdGV4dD4KPHRleHQgeD0iNzA0IiB5PSIzMzUiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM0YTViNjYiIHRleHQtYW5jaG9yPSJzdGFydCI+V2hlcmUgeW91ciBzZXJ2aWNlcyBhcmU8L3RleHQ+CjxyZWN0IHg9IjcwNCIgeT0iMzQ4IiB3aWR0aD0iMjEyIiBoZWlnaHQ9IjI0IiByeD0iNCIgZmlsbD0iI2UzZjFmNCIvPgo8dGV4dCB4PSI3MTQiIHk9IjM2NSIgZm9udC1zaXplPSIxMy41IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjMGI2NDc4IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJ1aS1tb25vc3BhY2UsIENvbnNvbGFzLCBtb25vc3BhY2UiPmF1dG93YW4tYWdlbnQ8L3RleHQ+CjxyZWN0IHg9IjcwNCIgeT0iMzc3IiB3aWR0aD0iMjEyIiBoZWlnaHQ9IjI0IiByeD0iNCIgZmlsbD0iI2UzZjFmNCIvPgo8dGV4dCB4PSI3MTQiIHk9IjM5NCIgZm9udC1zaXplPSIxMy41IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjMGI2NDc4IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJ1aS1tb25vc3BhY2UsIENvbnNvbGFzLCBtb25vc3BhY2UiPmF1dG93YW4tc2VsaW51eDwvdGV4dD4KPHBhdGggZD0iTTI3NiAzNDAgSDM1NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMGI2NDc4IiBzdHJva2Utd2lkdGg9IjUiIG1hcmtlci1zdGFydD0idXJsKCN0cykiIG1hcmtlci1lbmQ9InVybCgjdCkiLz4KPHBhdGggZD0iTTY4NCAzNDAgSDYwNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMGI2NDc4IiBzdHJva2Utd2lkdGg9IjUiIG1hcmtlci1zdGFydD0idXJsKCN0cykiIG1hcmtlci1lbmQ9InVybCgjdCkiLz4KPHRleHQgeD0iMzE1IiB5PSIzMjIiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiMwYjY0NzgiIHRleHQtYW5jaG9yPSJtaWRkbGUiPlR1bm5lbHM8L3RleHQ+Cjx0ZXh0IHg9IjY0NSIgeT0iMzIyIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjMGI2NDc4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5UdW5uZWxzPC90ZXh0Pgo8cGF0aCBkPSJNMTUwIDQyMCBDIDE1MCA1MDAsIDgxMCA1MDAsIDgxMCA0MjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBiNjQ3OCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtZGFzaGFycmF5PSI4IDYiIG1hcmtlci1zdGFydD0idXJsKCN0czIpIiBtYXJrZXItZW5kPSJ1cmwoI3QyKSIvPgo8dGV4dCB4PSI0ODAiIHk9IjUwMiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzBiNjQ3OCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+RGlyZWN0IHR1bm5lbHMgdG9vIGluIGEgbWVzaCB6b25lPC90ZXh0Pgo8cGF0aCBkPSJNNjAgNDE0IFY1NjYiIHN0cm9rZT0iIzFkMjYzMCIgc3Ryb2tlLXdpZHRoPSIyLjIiLz4KPHJlY3QgeD0iMzAiIHk9IjU2NiIgd2lkdGg9IjI0MCIgaGVpZ2h0PSI1OCIgcng9IjYiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzFkMjYzMCIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KPHRleHQgeD0iMTUwIiB5PSI1OTAiIGZvbnQtc2l6ZT0iMTUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxZDI2MzAiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkVkZ2UgTEFOPC90ZXh0Pgo8dGV4dCB4PSIxNTAiIHk9IjYxMCIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzRhNWI2NiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+UENzLCBwaG9uZXMsIHByaW50ZXJzOiBubyBwYWNrYWdlPC90ZXh0Pgo8cGF0aCBkPSJNOTAwIDQxNCBWNTY2IiBzdHJva2U9IiMxZDI2MzAiIHN0cm9rZS13aWR0aD0iMi4yIi8+CjxyZWN0IHg9IjY5MCIgeT0iNTY2IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjU4IiByeD0iNiIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjMWQyNjMwIiBzdHJva2Utd2lkdGg9IjEuNiIvPgo8dGV4dCB4PSI4MTAiIHk9IjU5MCIgZm9udC1zaXplPSIxNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFkMjYzMCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+U2l0ZSBMQU48L3RleHQ+Cjx0ZXh0IHg9IjgxMCIgeT0iNjEwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNGE1YjY2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5TZXJ2ZXJzOiBubyBwYWNrYWdlPC90ZXh0Pgo8cmVjdCB4PSIzNjAiIHk9IjU2NiIgd2lkdGg9IjI0MCIgaGVpZ2h0PSI5NSIgcng9IjYiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzRhNWI2NiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNCIvPgo8dGV4dCB4PSIzNzQiIHk9IjU5MSIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFkMjYzMCIgdGV4dC1hbmNob3I9InN0YXJ0Ij5Nb25pdG9yIG9uIExpbnV4IChvcHRpb25hbCk8L3RleHQ+Cjx0ZXh0IHg9IjM3NCIgeT0iNjExIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNGE1YjY2IiB0ZXh0LWFuY2hvcj0ic3RhcnQiPkZvciBhIGxvY2F0aW9uIHdpdGhvdXQgYSBub2RlPC90ZXh0Pgo8cmVjdCB4PSIzNzQiIHk9IjYyNCIgd2lkdGg9IjIxMiIgaGVpZ2h0PSIyNCIgcng9IjQiIGZpbGw9IiNlM2YxZjQiLz4KPHRleHQgeD0iMzg0IiB5PSI2NDEiIGZvbnQtc2l6ZT0iMTMuNSIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzBiNjQ3OCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLCBDb25zb2xhcywgbW9ub3NwYWNlIj5hdXRvd2FuLXByb2JlPC90ZXh0Pgo8cmVjdCB4PSIzNjAiIHk9IjY3OSIgd2lkdGg9IjI0MCIgaGVpZ2h0PSI5NSIgcng9IjYiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzRhNWI2NiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNCIvPgo8dGV4dCB4PSIzNzQiIHk9IjcwNCIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFkMjYzMCIgdGV4dC1hbmNob3I9InN0YXJ0Ij5Nb25pdG9yIG9uIEFyaXN0YSAob3B0aW9uYWwpPC90ZXh0Pgo8dGV4dCB4PSIzNzQiIHk9IjcyNCIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzRhNWI2NiIgdGV4dC1hbmNob3I9InN0YXJ0Ij5SdW5zIG9uIHRoZSBzd2l0Y2ggaXRzZWxmPC90ZXh0Pgo8cmVjdCB4PSIzNzQiIHk9IjczNyIgd2lkdGg9IjIxMiIgaGVpZ2h0PSIyNCIgcng9IjQiIGZpbGw9IiNlM2YxZjQiLz4KPHRleHQgeD0iMzg0IiB5PSI3NTQiIGZvbnQtc2l6ZT0iMTMuNSIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzBiNjQ3OCIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLCBDb25zb2xhcywgbW9ub3NwYWNlIj5hdXRvd2FuLXByb2JlLWVvczwvdGV4dD4KPHBhdGggZD0iTTYwMCA2MTIgSDY0MCBWNDAwIEg2MDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzhhNWEwMCIgc3Ryb2tlLXdpZHRoPSIyLjIiIG1hcmtlci1lbmQ9InVybCgjbykiLz4KPHBhdGggZD0iTTYwMCA3MjYgSDY0MCBWNjEyIiBmaWxsPSJub25lIiBzdHJva2U9IiM4YTVhMDAiIHN0cm9rZS13aWR0aD0iMi4yIi8+Cjx0ZXh0IHg9IjY1MiIgeT0iNTYwIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjOGE1YTAwIiB0ZXh0LWFuY2hvcj0ic3RhcnQiPlVEUCA4ODYyPC90ZXh0Pgo8dGV4dCB4PSI2NTIiIHk9IjY5MCIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzRhNWI2NiIgdGV4dC1hbmNob3I9InN0YXJ0Ij5Nb25pdG9ycyBtZWFzdXJlIHRoZSBwYXRoIHRvIHRoZTwvdGV4dD4KPHRleHQgeD0iNjUyIiB5PSI3MDgiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM0YTViNjYiIHRleHQtYW5jaG9yPSJzdGFydCI+dHJhbnNpdCBub2RlcyBhbmQgcmVwb3J0IHRvIHRoZTwvdGV4dD4KPHRleHQgeD0iNjUyIiB5PSI3MjYiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM0YTViNjYiIHRleHQtYW5jaG9yPSJzdGFydCI+Y29udHJvbGxlcnMgb24gVENQIDg0NDMuPC90ZXh0Pgo8L3N2Zz4K" alt="Controllers get the controller package, nodes get the agent package, optional monitors get a probe package; the admin PC and the LANs get nothing" /></p>
+<table>
+<thead>
+<tr class="header">
+<th>Machine</th>
+<th>How many</th>
+<th>Packages to install</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Controller</td>
+<td>One, or two for failover</td>
+<td><code>autowan-controller</code> and
+<code>autowan-selinux</code></td>
+</tr>
+<tr class="even">
+<td>Node (edge, site or transit)</td>
+<td>Two or more, one at each location</td>
+<td><code>autowan-agent</code> and <code>autowan-selinux</code></td>
+</tr>
+<tr class="odd">
+<td>Monitor on a Linux host</td>
+<td>Optional, for a location without a node</td>
+<td><code>autowan-probe</code></td>
+</tr>
+<tr class="even">
+<td>Monitor on an Arista switch</td>
+<td>Optional</td>
+<td><code>autowan-probe-eos</code></td>
+</tr>
+<tr class="odd">
+<td>Admin PC, and everything on your LANs</td>
+<td>Any</td>
+<td>None</td>
+</tr>
+</tbody>
+</table>
+<p>The controller had its own machine in every set-up tested so far.
+Traffic from a LAN to the other locations goes through that LAN&#39;s node:
+make the node the gateway for those networks, or let it exchange routes
+with the LAN&#39;s router over OSPF or BGP.</p>
+<h2 id="terms">Terms</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Controller</td>
+<td>Holds the configuration, issues certificates, computes each node&#39;s
+tunnels and routes, shows the GUI. Run two (active and standby)</td>
+</tr>
+<tr class="even">
+<td>Node</td>
+<td>A VM running the Auto WAN agent. Its role is edge, site or
+transit</td>
+</tr>
+<tr class="odd">
+<td>Edge</td>
+<td>A node at a remote location; the network behind it is the Edge
+LAN</td>
+</tr>
+<tr class="even">
+<td>Site</td>
+<td>A node where services live; the network behind it is the Site
+LAN</td>
+</tr>
+<tr class="odd">
+<td>Transit</td>
+<td>A node that relays traffic between other nodes (a hub)</td>
+</tr>
+<tr class="even">
+<td>Zone</td>
+<td>A group of WAN links that can reach each other (for example
+&quot;internet&quot;). Tunnels are built automatically between the links in a
+zone</td>
+</tr>
+<tr class="odd">
+<td>WAN link</td>
+<td>One interface of a node that faces a transport network</td>
+</tr>
+<tr class="even">
+<td>Tunnel</td>
+<td>One overlay path between two WAN links. Named by its link names,
+with a short id such as <code>aw71</code></td>
+</tr>
+<tr class="odd">
+<td>Class</td>
+<td>A built-in traffic class chosen by DSCP: voice, video, signaling,
+network control, best effort, low priority</td>
+</tr>
+</tbody>
+</table>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>RHEL 9, AlmaLinux 9 or Rocky Linux 9 on every system (x86-64).</li>
+<li>Controller: 2 vCPU, 4 GB memory, 20 GB disk is a starting point for
+small networks.</li>
+<li>Node: 4 vCPU and 8 GB is the size measured so far (multi-gigabit). 2
+vCPU and 2 GB is the planned small size and is not yet validated.</li>
+<li>FRR 8.5 on nodes (BFD, and OSPF or BGP when used).</li>
+<li>FRR and nftables come from the operating system&#39;s own repositories;
+<code>dnf</code> installs them with the node package. On a machine
+without internet access, mount the operating system&#39;s DVD and use it as
+the repository; it holds both.</li>
+<li>The openings in <a href="#ports">Ports</a> in any firewall between
+the systems.</li>
+</ul>
+<h2 id="install-the-controllers">Install the controllers</h2>
+<ol type="1">
+<li>Put the downloaded files in one directory and check them:
+<code>sha256sum -c SHA256SUMS</code>. Every line must say OK. When the
+download has a file <code>RPM-GPG-KEY-autowan</code>, also run
+<code>sudo rpm --import RPM-GPG-KEY-autowan</code> and
+<code>rpm -K *.rpm</code>; each package must say &quot;digests signatures
+OK&quot;.</li>
+<li><code>sudo dnf install ./autowan-controller-*.rpm ./autowan-selinux-*.rpm</code></li>
+<li>In <code>/etc/autowan/controller.env</code> list every DNS name and
+address that nodes and admins will use:
+<code>AUTOWAN_CONTROLLER_OPTS=-name controller1.example.com,192.0.2.10</code></li>
+<li>Set the admin password, 12 characters or more. The command reads it
+from standard input:
+<code>sudo autowan-controller set-password</code></li>
+<li>Open the ports when firewalld runs on the controller:
+<code>sudo firewall-cmd --permanent --add-port=443/tcp --add-port=8443/tcp</code>,
+then <code>sudo firewall-cmd --reload</code>.</li>
+<li><code>sudo systemctl enable --now autowan-controller</code></li>
+</ol>
+<p><strong>A second controller</strong> takes over when the first is
+lost.</p>
+<ol type="1">
+<li>Install it the same way, but do not start it yet.</li>
+<li>Copy the directory <code>/var/lib/autowan/ca/</code> from the first
+controller to the same place on the second. It holds the private key of
+your network&#39;s certificate authority: use an encrypted copy such as
+<code>scp</code>, and leave no other copy behind. Then run
+<code>sudo restorecon -RF /var/lib/autowan</code>.</li>
+<li>On the second controller set
+<code>AUTOWAN_CONTROLLER_OPTS=-name controller2.example.com,192.0.2.11 -standby-of 192.0.2.10:8443 -peer-name controller2</code>
+and start it. It copies the settings every 5 seconds and refuses
+changes.</li>
+<li>If the active controller is lost, make sure it is really down, sign
+in to the standby and press <strong>Promote to active</strong> on the
+banner. When the old one returns, start it with <code>-standby-of</code>
+the new active one. Never run two active controllers.</li>
+</ol>
+<p><strong>Back up</strong> <code>/var/lib/autowan</code> from time to
+time. The archive contains the certificate authority&#39;s private key, so
+store it encrypted. Without that directory every node has to be enrolled
+again.</p>
+<h2 id="add-a-node">Add a node</h2>
+<p>First install the node on each machine:</p>
+<ol type="1">
+<li><code>sudo dnf install ./autowan-agent-*.rpm ./autowan-selinux-*.rpm</code></li>
+<li><code>sudo systemctl enable --now frr</code></li>
+<li>A firewall on the node must let UDP 4800-4899 in on the WAN links
+and let traffic pass between LAN and tunnels. The tested nodes run
+without firewalld (<code>sudo systemctl disable --now firewalld</code>).
+Auto WAN has its own <a href="#optional-features">host firewall</a>,
+which you can switch on when the network is up. Until then, do not leave
+SSH open to the internet.</li>
+</ol>
+<p>Then join it to the controller. There are two ways. Both end with the
+node on the <strong>Nodes</strong> page as &quot;needs setup&quot;.</p>
+<p><strong>Approve in the GUI (least work).</strong> Nothing is typed on
+the node except the controller&#39;s address, and not even that when DNS or
+the install image provides it.</p>
+<ol type="1">
+<li>On the node run the command shown on the controller&#39;s <strong>Add
+node</strong> page:
+<code>sudo autowan-agent enroll -controller 192.0.2.10:8443,192.0.2.11:8443 -ca-fingerprint ...</code>
+The node prints a code such as <code>7F3A-91C2</code> and waits. The
+same line is written to the console and the log.</li>
+<li>On the controller, <strong>Nodes</strong> shows the node under
+<strong>Waiting for approval</strong> with that code, its address,
+serial number and interfaces. Check the code matches the one on the
+node, set the name, press <strong>Approve</strong>. (Admin role.)</li>
+<li>Within about 10 seconds the command on the node says that it is
+enrolled and ends. Now start the agent, see below.</li>
+</ol>
+<p>To skip step 1 entirely, put <code>/etc/autowan/enroll.json</code> in
+your install image with
+<code>{&quot;Controller&quot;: &quot;...&quot;, &quot;Fingerprint&quot;: &quot;...&quot;}</code> (the Add node
+page shows the exact text) and enable the agent: every node built from
+the image asks to join on first boot. With no file at all, the node
+looks up the DNS service record <code>_autowan._tcp</code> in its search
+domain to find the controllers.</p>
+<p><strong>One-time token.</strong> For joining with no approval
+step.</p>
+<ol type="1">
+<li>On <strong>Add node</strong> enter the node&#39;s name and create a
+token. It works once and expires in 24 hours.</li>
+<li>On the node run the command shown, for example:
+<code>sudo autowan-agent enroll -controller 192.0.2.10:8443,192.0.2.11:8443 -name edge-1 -token ... -ca-fingerprint ...</code></li>
+</ol>
+<p>Without the GUI,
+<code>sudo autowan-controller api GET /api/license</code> on the
+controller shows the fingerprint as <code>controller_id</code>.</p>
+<p>Always include the fingerprint: it proves the node is talking to your
+controller. Without it, comparing the code in step 2 above is what
+protects you; do not approve a request whose code you have not
+checked.</p>
+<p>Then, either way:</p>
+<ol type="1">
+<li>Start the agent:
+<code>sudo systemctl enable --now autowan-agent</code>. The node appears
+on the <strong>Nodes</strong> page as &quot;needs setup&quot;.</li>
+<li>Press <strong>Set up</strong> and complete the settings below, then
+<strong>Review changes</strong> and <strong>Commit</strong>.</li>
+</ol>
+<h2 id="node-settings">Node settings</h2>
+<p>Each node has its own page (Nodes, then <strong>View</strong> or
+<strong>Configure</strong>) with four tabs: Overview, Tunnels, WAN and
+LAN links, Configure.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Setting</th>
+<th>What to enter</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Role and site</td>
+<td>Edge, site or transit, and a site name</td>
+</tr>
+<tr class="even">
+<td>WAN links</td>
+<td>Interface, a name, the zone, bandwidth, link type, cost, and whether
+it is backup only</td>
+</tr>
+<tr class="odd">
+<td>Link type</td>
+<td>Terrestrial, LEO, GEO or cellular. It allows for the delay that kind
+of link always has</td>
+</tr>
+<tr class="even">
+<td>Cost</td>
+<td>Lower is preferred for load sharing of ordinary traffic</td>
+</tr>
+<tr class="odd">
+<td>Backup only</td>
+<td>The link carries traffic only when no ordinary link is up</td>
+</tr>
+<tr class="even">
+<td>Public address</td>
+<td>Only when the node is behind NAT with a forwarded port: the address
+peers should send to</td>
+</tr>
+<tr class="odd">
+<td>LAN interfaces</td>
+<td>Interface, VLAN and address. Their networks are advertised
+automatically</td>
+</tr>
+<tr class="even">
+<td>Static routes</td>
+<td>Networks behind a LAN router</td>
+</tr>
+<tr class="odd">
+<td>OSPF, BGP</td>
+<td>Routing with the local router, with import and export filters</td>
+</tr>
+</tbody>
+</table>
+<h3 id="routing-with-the-sites-routers">Routing with the site&#39;s
+routers</h3>
+<p>OSPF is set per LAN interface: enter an area and the node speaks OSPF
+on that LAN. BGP is one local AS number and a list of neighbors. Only
+those are needed. The rest is optional and blank means the usual
+default; each must match what the site&#39;s router has.</p>
+<table>
+<thead>
+<tr class="header">
+<th>OSPF option (per LAN)</th>
+<th>Meaning</th>
+<th>Blank</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Network type</td>
+<td>Broadcast, or point-to-point for a link with one router on it (no
+designated router, neighbors come up faster)</td>
+<td>Broadcast</td>
+</tr>
+<tr class="even">
+<td>Authentication, key number, key</td>
+<td>MD5 message digest with a key of up to 16 characters</td>
+<td>None</td>
+</tr>
+<tr class="odd">
+<td>Hello s, Dead s</td>
+<td>Hello and dead timers in seconds. Dead blank with hello set means
+four hellos</td>
+<td>10 and 40</td>
+</tr>
+<tr class="even">
+<td>Cost</td>
+<td>Cost of this LAN in OSPF</td>
+<td>From the interface speed</td>
+</tr>
+<tr class="odd">
+<td>Passive</td>
+<td>The LAN is advertised but no neighbor is formed on it</td>
+<td>Off</td>
+</tr>
+<tr class="even">
+<td>BFD</td>
+<td>A lost neighbor is noticed in under a second. The router must run
+BFD on that interface</td>
+<td>Off</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr class="header">
+<th>BGP option (per neighbor)</th>
+<th>Meaning</th>
+<th>Blank</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Description</td>
+<td>Free text, shown on the node</td>
+<td>None</td>
+</tr>
+<tr class="even">
+<td>Password</td>
+<td>TCP MD5 password of the session, up to 80 characters</td>
+<td>None</td>
+</tr>
+<tr class="odd">
+<td>Keepalive s, Hold s</td>
+<td>Both or neither. Hold is at least three keepalives</td>
+<td>60 and 180</td>
+</tr>
+<tr class="even">
+<td>Hops</td>
+<td>For a neighbor in another AS that is not on one of the node&#39;s
+LANs</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Prefix limit</td>
+<td>The session is closed when the neighbor sends more networks</td>
+<td>No limit</td>
+</tr>
+<tr class="even">
+<td>BFD</td>
+<td>As for OSPF</td>
+<td>Off</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Router ID</strong> is one address for both protocols. Blank
+lets the routing software choose one of the node&#39;s addresses.</p>
+<p>A key or password is typed once. After the commit the page shows only
+that one is stored, and the review list says &quot;new value&quot; or &quot;stored&quot;,
+never the value. Leave the field alone to keep it; type to replace it;
+set Authentication to None, or remove the neighbor, to delete it. Keys
+have no spaces.</p>
+<p>Limits of this release: OSPF authentication is MD5 only, because the
+routing software of Enterprise Linux 9 (FRR 8.5) has no HMAC-SHA for
+OSPF, and BGP passwords are TCP MD5.</p>
+<p><strong>A node in FIPS mode cannot use either.</strong> FIPS mode
+switches MD5 off, so the node refuses the OSPF key and the BGP password,
+and a neighbor that expects one stays down. On such a node leave
+Authentication at None and the password blank, and take authentication
+off on the router&#39;s side of that LAN too. If a key is set anyway, the
+node&#39;s page shows a config warning that says so; routing without a key
+keeps working on its other LANs and neighbors.</p>
+<h3 id="commit-and-revert">Commit and revert</h3>
+<p>Nothing changes on the node until you commit:</p>
+<ol type="1">
+<li><strong>Review changes</strong> lists every difference from the
+running settings.</li>
+<li><strong>Commit</strong> applies them. The page shows who committed
+last, and when.</li>
+<li><strong>Revert last commit</strong> puts the previous settings back,
+after showing what will change. Reverting again undoes the revert.</li>
+</ol>
+<h2 id="network-wide-settings">Network-wide settings</h2>
+<ul>
+<li><p><strong>Quality preset</strong> (Nodes page): Strict, Standard,
+Relaxed or Custom. This sets the latency, jitter and loss limits for
+every class in one choice. Traffic is never dropped for missing a limit;
+it takes the best path available and the path shows as degraded.</p>
+<ul>
+<li><strong>Custom</strong>: choose Custom, type the limits for Voice,
+Video and Signaling (latency round trip 0-5000 ms, jitter 0-1000 ms,
+loss 0-100 %; blank means no limit for that figure), then press
+<strong>Save limits</strong>. The fields start from the limits of the
+preset that was active. Nothing changes until Save; Cancel returns to
+the active preset. The custom limits are kept when another preset is
+chosen, and each save is written to the audit log with the values. Admin
+role only.</li>
+</ul></li>
+<li><p><strong>Zones</strong>: topology (mesh or hub), encryption, and
+whether the zone is shared or isolated (its own routing table, like a
+VRF). Encryption is one choice per zone:</p>
+<ul>
+<li><strong>Off</strong>: for transports that already encrypt.</li>
+<li><strong>AES-256-GCM (FIPS)</strong>: the choice where FIPS-approved
+ciphers are required. Nothing else to set up: the controller hands out
+the keys and changes them every day, tunnels use the same UDP ports as
+before and work behind NAT. Both ends need a build that has it.</li>
+<li><strong>WireGuard</strong>: not FIPS approved, and refused when the
+controller runs in FIPS mode.</li>
+</ul>
+<p>Site networks (prefixes) must be networks behind the node. A network
+that contains a WAN address of any node is refused, because tunnels run
+over those addresses; isolated zones are exempt, as they have their own
+routing tables.</p>
+<p>Changing a zone&#39;s encryption rebuilds that zone&#39;s tunnels (a few
+seconds of interruption per node).</p></li>
+</ul>
+<h2 id="pages">Pages</h2>
+<p>The GUI is dark by default. <strong>Light theme</strong> at the
+bottom of the navigation switches it; the choice is kept in that
+browser.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Page</th>
+<th>Use it to</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Dashboard</td>
+<td>See health at a glance: tunnels worst first, recent events. Click a
+tunnel for its history</td>
+</tr>
+<tr class="even">
+<td>Topology</td>
+<td>See nodes and tunnels as a map. Point at a link for its
+measurements, click it for its history, drag nodes to arrange them
+(saved for everyone; <strong>Reset layout</strong> undoes it)</td>
+</tr>
+<tr class="odd">
+<td>Paths</td>
+<td>See which path each class takes from a site to each destination, and
+why</td>
+</tr>
+<tr class="even">
+<td>Traffic</td>
+<td>See throughput by node, tunnel and class</td>
+</tr>
+<tr class="odd">
+<td>Nodes</td>
+<td>List nodes, open a node&#39;s page, set the quality preset</td>
+</tr>
+<tr class="even">
+<td>Zones</td>
+<td>Create and change zones</td>
+</tr>
+<tr class="odd">
+<td>Add node</td>
+<td>The command and image file for joining by approval; create a
+one-time token</td>
+</tr>
+<tr class="even">
+<td>Software</td>
+<td>Upload a signed update and upgrade the controllers and the nodes.
+The beta is updated with newer packages instead, see <a href="#updates">Updates</a></td>
+</tr>
+<tr class="odd">
+<td>Certificates</td>
+<td>Install a GUI certificate from your CA; put node certificates under
+your CA.</td>
+</tr>
+<tr class="even">
+<td>License</td>
+<td>See the license state, nodes in use against nodes licensed and the
+end date; install a license file; copy the controller ID.</td>
+</tr>
+<tr class="odd">
+<td>Features</td>
+<td>Switch optional features on: metric history, LDAPS sign-in, syslog
+export, host firewall. One tab per feature along the top of the page; a
+lit marker on a tab means that feature is on</td>
+</tr>
+<tr class="even">
+<td>Monitors</td>
+<td>Sites without a node: each monitor&#39;s state and measurements, the
+list of extra targets they measure, and Add monitor, which writes the
+install text for a Linux host or an Arista switch. A monitor on a switch
+works inside one VRF (see below)</td>
+</tr>
+<tr class="odd">
+<td>Security</td>
+<td>Pick the security profile (STIG, Recommended, Open), see which
+protections it expects and which are still open, and set the sign-in
+policy: notice banner, idle sign-out, lockout</td>
+</tr>
+<tr class="even">
+<td>Audit log</td>
+<td>See who changed what, and when</td>
+</tr>
+</tbody>
+</table>
+<h2 id="optional-features">Optional features</h2>
+<p>Everything here is off until you switch it on.</p>
+<ul>
+<li><strong>Metric history</strong>: keeps latency, jitter, loss and
+throughput per tunnel for 7 days in detail, then 90 days and 2 years at
+lower detail. Storage is a fixed size per tunnel with a cap you
+set.</li>
+<li><strong>LDAPS sign-in</strong>: users sign in with directory
+accounts; roles come from groups you name. The local admin account keeps
+working. The controller must be able to resolve the directory server&#39;s
+name (its certificate is checked against that name), so give the
+controller a DNS server that knows it. If the directory cannot be
+reached, directory users are told so and the local admin account still
+works.</li>
+<li><strong>Syslog export</strong>: events and audit records to your
+syslog server, with a <strong>Send test message</strong> button.</li>
+<li><strong>Fast tunnels</strong>: tunnels without encryption run as IP
+in UDP in place of GRE in UDP: 8 bytes less on every packet, more
+throughput and less CPU. The controller switches them one at a time, and
+each is down for a few seconds. The UDP ports stay the same.</li>
+<li><strong>Per-packet link aggregation</strong>: the links of a WAN
+aggregation group carry one flow together, packet by packet, instead of
+one flow per link. Meant for several slower links with similar delay; a
+group tops out near 1 Gbit/s in total, so leave it off for 10G links.
+Traffic in the group has the delay of its slowest link. Voice, video,
+signaling and network control never use it.</li>
+<li><strong>Node-to-node keys</strong>: the two nodes of each
+AES-256-GCM tunnel agree its keys between themselves, new every hour, so
+nothing taken from the controller decrypts their traffic. Tunnels are
+switched one at a time and each is down for a few seconds. No new port
+is needed.</li>
+<li><strong>Host firewall</strong>: every node and controller drops
+traffic addressed to itself that Auto WAN does not use. Before you
+switch it on, have a console to the controllers at hand. If you list
+management networks, include the one you are signed in from. Tunnels
+drop for a few seconds. A node that loses its controller or all its
+tunnels removes the rules by itself after 3 minutes; a controller does
+not. If a controller locks you out, run
+<code>nft delete table inet autowan_host</code> on its console and
+correct the setting at once.</li>
+</ul>
+<h2 id="ports">Ports</h2>
+<table>
+<thead>
+<tr class="header">
+<th>From</th>
+<th>To</th>
+<th>Port</th>
+<th>Needed</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Admin workstation</td>
+<td>Controller</td>
+<td>TCP 443</td>
+<td>Always</td>
+</tr>
+<tr class="even">
+<td>Node</td>
+<td>Each controller</td>
+<td>TCP 8443</td>
+<td>Always</td>
+</tr>
+<tr class="odd">
+<td>Standby controller</td>
+<td>Active controller</td>
+<td>TCP 8443</td>
+<td>With two controllers</td>
+</tr>
+<tr class="even">
+<td>Node WAN address</td>
+<td>Peer node WAN address</td>
+<td>UDP 4800-4899</td>
+<td>Always, in at least one direction per tunnel</td>
+</tr>
+<tr class="odd">
+<td>Monitor</td>
+<td>Transit nodes</td>
+<td>UDP 8862</td>
+<td>Only with monitors</td>
+</tr>
+<tr class="even">
+<td>Controller</td>
+<td>Directory server</td>
+<td>TCP 636</td>
+<td>Only with LDAPS sign-in</td>
+</tr>
+<tr class="odd">
+<td>Controller</td>
+<td>Syslog server</td>
+<td>The port you choose</td>
+<td>Only with syslog export</td>
+</tr>
+</tbody>
+</table>
+<p>The controller never opens a connection to a node. Path measurements
+and speed tests run inside the tunnels. A node behind NAT needs no
+opening when the far side can be reached; when both sides are behind
+NAT, forward the tunnel ports on one side.</p>
+<h2 id="updates">Updates</h2>
+<ol type="1">
+<li>Download the new packages and check them as on the first
+install.</li>
+<li>Update the standby controller, then the active one, then the nodes
+one at a time: <code>sudo dnf install ./autowan-*.rpm</code> with only
+the packages that machine has. The service restarts by itself. A node&#39;s
+tunnels are down for a few seconds; wait until they are up again before
+the next node.</li>
+<li>The Software page shows the version of every node and
+controller.</li>
+</ol>
+<p>To remove Auto WAN from a machine:
+<code>sudo dnf remove autowan-agent autowan-controller autowan-selinux</code>.
+The settings stay in <code>/etc/autowan</code> and
+<code>/var/lib/autowan</code> until you delete them.</p>
+<h2 id="speed-tests">Speed tests</h2>
+<p>On a node&#39;s Tunnels tab, <strong>Speed test</strong> measures a
+tunnel with real traffic for a few seconds. The result feeds the
+tunnel&#39;s available bandwidth. It uses the link fully while it runs, so
+avoid it on a busy link.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Symptom</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Node shows offline</td>
+<td>From the node: can it reach the controller on TCP 8443? Is the clock
+right? <code>journalctl -u autowan-agent</code></td>
+</tr>
+<tr class="even">
+<td>Enrollment fails</td>
+<td>Token used already or expired (make a new one); fingerprint does not
+match (wrong controller). Waiting for approval forever: nobody approved
+it on the Nodes page, or the node cannot reach TCP 8443 on the active
+controller</td>
+</tr>
+<tr class="odd">
+<td>Tunnel down</td>
+<td>UDP 4800-4899 open between the two WAN addresses in at least one
+direction; with NAT on both sides, a port forward on one side</td>
+</tr>
+<tr class="even">
+<td>Tunnel up, slow TCP</td>
+<td>GRO must be off on the WAN interface and its parent NIC. The agent
+does this at start; check <code>ethtool -k</code></td>
+</tr>
+<tr class="odd">
+<td>Tunnel flaps</td>
+<td>Tunnel history shows whether latency, jitter or loss crossed the
+limit. Consider the right link type or a looser preset</td>
+</tr>
+<tr class="even">
+<td>No route to a remote LAN</td>
+<td>The far node&#39;s LAN interface or prefix is missing in its settings;
+see the Paths page</td>
+</tr>
+<tr class="odd">
+<td>Update refused</td>
+<td>The bundle is not signed by a key this system trusts, or was
+altered. See the audit log</td>
+</tr>
+</tbody>
+</table>
+<p>On a node, <code>autowan-agent status</code> shows tunnels,
+measurements and the chosen paths; <code>autowan-agent version</code>
+shows the build.</p>
+<h2 id="monitors-on-a-switch-one-vrf">Monitors on a switch: one VRF</h2>
+<p>A monitor on an Arista switch runs inside the one VRF named when it
+was added, normally the management VRF. From there it reaches the
+controllers, sends its measurements, and, in learning mode, reports that
+VRF&#39;s interfaces, networks and gateway. It does not measure from, or
+survey, the switch&#39;s other VRFs.</p>
+<p>What this means in practice:</p>
+<ul>
+<li>The figures are the path from the switch&#39;s own address in that VRF,
+not from hosts in another VRF behind the switch.</li>
+<li>A site survey from a switch on its management VRF shows the
+management port and its gateway only.</li>
+<li>To measure from a data network today, run the monitor on a Linux
+host in that network.</li>
+</ul>
+<p>Measuring from several VRFs of one switch while reporting through the
+management VRF is possible on EOS but is not built. It is recorded as a
+possible later option.</p>
+<h2 id="what-the-beta-does-not-promise-yet">What the beta does not
+promise yet</h2>
+<ul>
+<li>Node sizes other than 4 vCPU with 8 GB are not fully measured.</li>
+<li>LDAPS sign-in is tested against OpenLDAP and not against every
+directory.</li>
+<li>LAN routing with OSPF and BGP is new; try it on a test router
+first.</li>
+<li>Settings may change between beta versions. Back up before every
+update.</li>
+</ul>
+<h2 id="notices">Notices</h2>
+<p>Auto WAN is proprietary software. This beta may be used free of
+charge for evaluation. It is provided &quot;as is&quot;, without warranty of any
+kind, and the author is not liable for damage that comes from its use.
+It contains encryption; you are responsible for following the export and
+import rules that apply to you.</p>
+<p>The programs contain the Go standard library, copyright The Go
+Authors, used under a BSD-style license. The text is in
+<code>THIRD-PARTY.txt</code> in the download and under
+<code>/usr/share/licenses</code> on an installed system.</p>
+</body>
+</html>
