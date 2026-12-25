@@ -27,6 +27,7 @@ table{display:block;overflow-x:auto;border-collapse:collapse;width:100%;margin:1
 code{background:#eef1f4;padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid #b7791f;background:#fdf6e7}
 nav{background:#f6f8fa;padding:.6em 1.2em;margin:1.5em 0}a{color:#1559a8}
 img{max-width:100%;height:auto}
+td:nth-child(3) code{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -203,6 +204,92 @@ without internet access, mount the operating system&#39;s DVD and use it as
 the repository; it holds both.</li>
 <li>The openings in <a href="#ports">Ports</a> in any firewall between
 the systems.</li>
+</ul>
+<h3 id="recommended-network-cards">Recommended network cards</h3>
+<p>Any card that Enterprise Linux 9 has a driver for should work. For
+new hardware, choose from this list:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Speed</th>
+<th>Card or port</th>
+<th>Driver</th>
+<th>Tried with Auto WAN</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1 Gbit/s</td>
+<td>Intel I210 or I350</td>
+<td><code>igb</code></td>
+<td>Not yet</td>
+</tr>
+<tr class="even">
+<td>1 Gbit/s</td>
+<td>Broadcom BCM5719 or BCM5720</td>
+<td><code>tg3</code></td>
+<td>Not yet</td>
+</tr>
+<tr class="odd">
+<td>2.5 Gbit/s</td>
+<td>Intel I226</td>
+<td><code>igc</code></td>
+<td>Not yet</td>
+</tr>
+<tr class="even">
+<td>10 Gbit/s</td>
+<td>Broadcom NetXtreme-E</td>
+<td><code>bnxt_en</code></td>
+<td><strong>Yes</strong>, 2.7 Gbit/s over the internet with fast
+tunnels</td>
+</tr>
+<tr class="odd">
+<td>10 Gbit/s</td>
+<td>Intel X710</td>
+<td><code>i40e</code></td>
+<td>Not yet</td>
+</tr>
+<tr class="even">
+<td>10/25 Gbit/s</td>
+<td>Intel E810</td>
+<td><code>ice</code></td>
+<td>Not yet</td>
+</tr>
+<tr class="odd">
+<td>10/25 Gbit/s</td>
+<td>NVIDIA ConnectX-4 Lx or newer</td>
+<td><code>mlx5_core</code></td>
+<td>Not yet</td>
+</tr>
+<tr class="even">
+<td>VM on VMware vSphere</td>
+<td>VMXNET3</td>
+<td><code>vmxnet3</code></td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr class="odd">
+<td>VM on KVM</td>
+<td>virtio</td>
+<td><code>virtio_net</code></td>
+<td><strong>Yes</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Use one port for each WAN link and one for the LAN.</strong>
+VLANs on one port work too, but they share its speed.</li>
+<li><strong>On VMware choose VMXNET3</strong>, not E1000. For the
+highest speed give the VM an SR-IOV port of a card from the list.</li>
+<li><strong>Intel I226:</strong> when the port disappears or the link
+drops, switch off PCIe power saving (ASPM) in the BIOS.</li>
+<li><strong>Better avoid:</strong> Realtek 2.5 Gbit/s ports (RTL8125),
+because some newer versions of that chip are not recognized by the
+driver in Enterprise Linux 9 and need one from elsewhere. Also Mellanox
+ConnectX-3, Broadcom/QLogic <code>bnx2</code> and <code>bnx2x</code>
+cards and the Intel <code>e1000</code> driver, which Red Hat lists as
+unmaintained or deprecated in version 9.</li>
+<li>Leave the card&#39;s offload settings alone. The node sets the ones that
+matter on its WAN ports by itself.</li>
 </ul>
 <h2 id="install-the-controllers">Install the controllers</h2>
 <ol type="1">

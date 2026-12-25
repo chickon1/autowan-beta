@@ -53,6 +53,26 @@ per zone, so a private link need not pay for encryption it does not need.
 
 ![Controllers get the controller package, nodes get the agent package, optional monitors get a probe package; the admin PC and the LANs get nothing](deployment.svg)
 
+## Recommended network cards
+
+Any card that Enterprise Linux 9 has a driver for should work. For new
+hardware, choose from this list:
+
+| Speed | Card or port | Driver | Tried with Auto WAN |
+| --- | --- | --- | --- |
+| 1 Gbit/s | Intel I210 or I350 | `igb` | Not yet |
+| 1 Gbit/s | Broadcom BCM5719 or BCM5720 | `tg3` | Not yet |
+| 2.5 Gbit/s | Intel I226 | `igc` | Not yet |
+| 10 Gbit/s | Broadcom NetXtreme-E | `bnxt_en` | **Yes**, 2.7 Gbit/s over the internet with fast tunnels |
+| 10 Gbit/s | Intel X710 | `i40e` | Not yet |
+| 10/25 Gbit/s | Intel E810 | `ice` | Not yet |
+| 10/25 Gbit/s | NVIDIA ConnectX-4 Lx or newer | `mlx5_core` | Not yet |
+| VM on VMware vSphere | VMXNET3 | `vmxnet3` | **Yes** |
+| VM on KVM | virtio | `virtio_net` | **Yes** |
+
+Better avoid Realtek 2.5 Gbit/s ports (RTL8125) and Mellanox ConnectX-3. The
+user guide says why, and has more advice on ports and virtual machines.
+
 ## Check the download
 
 The packages are signed. The file `RPM-GPG-KEY-autowan` must show this
