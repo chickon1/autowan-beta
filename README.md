@@ -5,11 +5,31 @@ tell each node which ports are WAN and what is on its LAN side. The controller
 works out the tunnels, picks the best path for each kind of traffic, and moves
 traffic when a link gets slow or fails.
 
-- Runs on your own RHEL 9, AlmaLinux 9 or Rocky Linux 9 machines (x86-64)
-- No cloud service and no account; it works on a closed network
-- Tunnels with no encryption, AES-256-GCM or WireGuard, chosen per zone
-- Low overhead: GRE over IP/UDP adds 36 bytes to a packet, and the optional
-  fast tunnels (IP in UDP) add only 28
+## What makes it stand out
+
+- **Little overhead.** GRE over IP/UDP adds 36 bytes to a packet, and the
+  optional fast tunnels (IP in UDP) add only 28. WireGuard adds 60, and you
+  use it only in the zones that need it.
+- **The Linux kernel moves the packets.** The agent used 14 to 16 MB of memory
+  and at most 0.2% of one core while forwarding in our tests. (Link
+  aggregation is the exception: it runs in the agent.)
+- **Yours from end to end.** It runs on your own RHEL 9, AlmaLinux 9 or Rocky
+  Linux 9 machines (x86-64), with no cloud service and no account. It works on
+  a closed network.
+- **Any mix of links.** Fiber, cable, cellular, LEO and GEO satellite, each
+  with its own delay allowance. Voice, video and signaling have their own
+  limits.
+- **Keeps running without the controller.** Tunnels stay up, and a node that
+  restarts comes back on its last settings.
+- **Encryption per zone.** None, AES-256-GCM or WireGuard. As an option, two
+  nodes agree their AES keys between themselves every hour, and the controller
+  never holds them.
+- **One flow over several links**, packet by packet, as an option for sites
+  with several slower links (up to about 1 Gbit/s).
+
+Measured in our own tests: 2.7 Gbit/s between two sites over the internet,
+194 nodes on one controller, and 1.87 million sessions at once on a node with
+4 vCPU and 8 GB.
 
 ## Try it
 
