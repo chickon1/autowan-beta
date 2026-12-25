@@ -7,9 +7,8 @@ traffic when a link gets slow or fails.
 
 ## What makes it stand out
 
-- **Little overhead.** GRE over IP/UDP adds 36 bytes to a packet, and the
-  optional fast tunnels (IP in UDP) add only 28. WireGuard adds 60, and you
-  use it only in the zones that need it.
+- **Little overhead**, encrypted or not: from 28 bytes per packet without
+  encryption and 60 with it. See [the table](#overhead-per-packet).
 - **The Linux kernel moves the packets.** The agent used 14 to 16 MB of memory
   and at most 0.2% of one core while forwarding in our tests. (Link
   aggregation is the exception: it runs in the agent.)
@@ -30,6 +29,18 @@ traffic when a link gets slow or fails.
 Measured in our own tests: 2.7 Gbit/s between two sites over the internet,
 194 nodes on one controller, and 1.87 million sessions at once on a node with
 4 vCPU and 8 GB.
+
+### Overhead per packet
+
+| Tunnel | Encrypted | Bytes added | Share of a 1,500-byte packet |
+| --- | --- | --- | --- |
+| Fast tunnels: IP in UDP (option) | No | 28 | 1.9% |
+| GRE over IP/UDP (default) | No | 36 | 2.4% |
+| WireGuard | Yes | 60 | 4.0% |
+| AES-256-GCM (IPsec ESP in UDP) | Yes | 62 to 65 | 4.1 to 4.3% |
+
+The figures include the outer IPv4 and UDP headers. You choose the encryption
+per zone, so a private link need not pay for encryption it does not need.
 
 ## Try it
 
