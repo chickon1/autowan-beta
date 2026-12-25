@@ -1,4 +1,8 @@
-# Auto WAN (beta)
+![Auto WAN: SD-WAN on the servers you already own](header.png)
+
+# Auto WAN
+
+**Free beta 0.1.0** · [Download](v0.1.0-beta1) · [Quick start](#try-it) · [Report a problem](../../issues)
 
 Auto WAN connects your sites over any mix of internet and private links. You
 tell each node which ports are WAN and what is on its LAN side. The controller
