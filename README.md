@@ -8,6 +8,8 @@ traffic when a link gets slow or fails.
 - Runs on your own RHEL 9, AlmaLinux 9 or Rocky Linux 9 machines (x86-64)
 - No cloud service and no account; it works on a closed network
 - Tunnels with no encryption, AES-256-GCM or WireGuard, chosen per zone
+- Low overhead: GRE over IP/UDP adds 36 bytes to a packet, and the optional
+  fast tunnels (IP in UDP) add only 28
 
 ## Try it
 
