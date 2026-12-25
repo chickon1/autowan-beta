@@ -11,9 +11,14 @@ traffic when a link gets slow or fails.
 
 ## Try it
 
-1. Download all files of the newest entry under **Releases**.
+1. Download all files in the folder [`v0.1.0-beta1`](v0.1.0-beta1): press
+   **Code**, then **Download ZIP** on this page to get them in one go.
 2. Open `user-guide.html` in a browser and follow **Quick start**. You need
    one controller and two nodes; virtual machines are fine.
+
+## What goes where
+
+![Controllers get the controller package, nodes get the agent package, optional monitors get a probe package; the admin PC and the LANs get nothing](deployment.svg)
 
 ## Check the download
 
