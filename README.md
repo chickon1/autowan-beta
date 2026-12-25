@@ -14,9 +14,9 @@ traffic when a link gets slow or fails.
 - **The Linux kernel moves the packets.** The agent used 14 to 16 MB of memory
   and at most 0.2% of one core while forwarding in our tests. (Link
   aggregation is the exception: it runs in the agent.)
-- **Yours from end to end.** It runs on your own RHEL 9, AlmaLinux 9 or Rocky
-  Linux 9 machines (x86-64), with no cloud service and no account. It works on
-  a closed network.
+- **Yours from end to end.** It installs on bare metal or in virtual machines
+  with RHEL 9, AlmaLinux 9 or Rocky Linux 9 (x86-64). There is no cloud service
+  and no account, and it works on a closed network.
 - **Any mix of links.** Fiber, cable, cellular, LEO and GEO satellite, each
   with its own delay allowance. Voice, video and signaling have their own
   limits.
@@ -49,7 +49,7 @@ per zone, so a private link need not pay for encryption it does not need.
 1. Download all files in the folder [`v0.1.0-beta1`](v0.1.0-beta1): press
    **Code**, then **Download ZIP** on this page to get them in one go.
 2. Open `user-guide.html` in a browser and follow **Quick start**. You need
-   one controller and two nodes; virtual machines are fine.
+   one controller and two nodes, on bare metal or as virtual machines.
 
 ## What goes where
 
@@ -71,6 +71,10 @@ hardware, choose from this list:
 | 10/25 Gbit/s | NVIDIA ConnectX-4 Lx or newer | `mlx5_core` | Not yet |
 | VM on VMware vSphere | VMXNET3 | `vmxnet3` | **Yes** |
 | VM on KVM | virtio | `virtio_net` | **Yes** |
+
+**Running the node as a virtual machine?** We recommend passing the WAN ports
+through to it (PCI passthrough or SR-IOV) for the best speed. VMXNET3 and
+virtio work well when that is not possible.
 
 Better avoid Realtek 2.5 Gbit/s ports (RTL8125) and Mellanox ConnectX-3. The
 user guide says why, and has more advice on ports and virtual machines.

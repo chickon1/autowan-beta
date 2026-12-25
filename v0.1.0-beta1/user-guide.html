@@ -193,6 +193,10 @@ network control, best effort, low priority</td>
 <h2 id="requirements">Requirements</h2>
 <ul>
 <li>RHEL 9, AlmaLinux 9 or Rocky Linux 9 on every system (x86-64).</li>
+<li>Bare metal or a virtual machine, for controllers and nodes alike. On
+bare metal install the operating system first, then the same packages
+with the same steps. Our own tests have run on virtual machines so
+far.</li>
 <li>Controller: 2 vCPU, 4 GB memory, 20 GB disk is a starting point for
 small networks.</li>
 <li>Node: 4 vCPU and 8 GB is the size measured so far (multi-gigabit). 2
@@ -278,8 +282,15 @@ tunnels</td>
 <ul>
 <li><strong>Use one port for each WAN link and one for the LAN.</strong>
 VLANs on one port work too, but they share its speed.</li>
-<li><strong>On VMware choose VMXNET3</strong>, not E1000. For the
-highest speed give the VM an SR-IOV port of a card from the list.</li>
+<li><strong>In a virtual machine, pass the WAN ports through to the
+node</strong> when speed matters: a whole card (PCI passthrough) or an
+SR-IOV port of a card from the list. The packets then skip the
+hypervisor&#39;s virtual switch. SR-IOV is what our 2.7 Gbit/s test used on
+one side; passing a whole card through is not tried yet. A VM with a
+passed-through port cannot normally be moved to another host while it
+runs.</li>
+<li><strong>Without passthrough</strong> use VMXNET3 on VMware, not
+E1000, and virtio on KVM.</li>
 <li><strong>Intel I226:</strong> when the port disappears or the link
 drops, switch off PCIe power saving (ASPM) in the BIOS.</li>
 <li><strong>Better avoid:</strong> Realtek 2.5 Gbit/s ports (RTL8125),
